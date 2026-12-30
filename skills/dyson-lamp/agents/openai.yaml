@@ -1,0 +1,4 @@
+interface:
+  display_name: "Desk Light · 非官方台灯控制"
+  short_description: "控制这台电脑旁的戴森台灯，调节亮度、色温并进入读书或游戏模式"
+  default_prompt: "用 $dyson-lamp 把台灯调亮一点。"
