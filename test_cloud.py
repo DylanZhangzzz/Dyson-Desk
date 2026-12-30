@@ -80,6 +80,19 @@ class CloudTests(unittest.TestCase):
                 dyson_cloud.begin("test@example.invalid", "GB")
             constructor.assert_not_called()
 
+    def test_interactive_app_code_is_scoped_to_one_login(self):
+        fake = FakeClient()
+        fake.devices = [make_device("DEMO")]
+        with patch.object(dyson_cloud, "_API_AUTH_CODE", ""), patch.object(
+            dyson_cloud, "DysonClient", return_value=fake
+        ):
+            challenge = dyson_cloud.begin("test@example.invalid", "US", app_code="demo-only")
+            self.assertNotIn("demo-only", repr(challenge))
+            dyson_cloud.finish(challenge, "example", "000000")
+            self.assertEqual(fake.session.requests[0][1]["X-Dyson-ApiAuthCode"], "demo-only")
+            self.assertFalse(challenge._app_code)
+            self.assertFalse(dyson_cloud.app_code_configured())
+
     def test_begin_normalizes_gb_and_uses_two_step_challenge(self):
         fake = FakeClient()
         constructor_args = {}

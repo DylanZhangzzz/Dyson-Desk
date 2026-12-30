@@ -12,7 +12,14 @@ Run on the Windows PC paired with the lamp. For a clear lighting request or imme
 Use PowerShell and replace `status` with the arguments below. The controller reads the lamp before adjusting it and reports the result.
 
 ```powershell
-py -3.12 -I "$HOME\.agents\skills\dyson-lamp\scripts\control.py" status
+$skill = Get-Item -LiteralPath "$HOME\.agents\skills\dyson-lamp"
+$folder = if ($skill.LinkType -eq 'Junction') { @($skill.Target)[0] } else { $skill.FullName }
+$cli = Join-Path $folder '..\..\dyson-desk-cli.exe'
+if (Test-Path -LiteralPath $cli) {
+    & $cli status
+} else {
+    py -3.12 -I "$folder\scripts\control.py" status
+}
 ```
 
 | Intent | Arguments |

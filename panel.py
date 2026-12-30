@@ -142,7 +142,7 @@ class Panel(QWidget, SchedulePanel):
     background = Signal(int, object)
     power_event = Signal(bool)
 
-    def __init__(self):
+    def __init__(self, *, startup_check=False):
         super().__init__()
         self.setWindowFlags(
             Qt.WindowType.Tool | Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
@@ -226,6 +226,9 @@ class Panel(QWidget, SchedulePanel):
         self.translate_frame()
         self.tray.setContextMenu(self.menu)
         self.tray.activated.connect(self.activate_tray)
+        if startup_check:
+            self.login()
+            return
         self.tray.show()
         try:
             self.current = lamp.recall()
@@ -599,8 +602,8 @@ class Panel(QWidget, SchedulePanel):
         box.addWidget(
             label(
                 tr(
-                    "需先配置应用授权，再使用已绑定台灯的账号登录。",
-                    "Set up app authorization before signing in.",
+                    "请使用已绑定台灯的账号登录。",
+                    "Sign in with the account linked to your light.",
                 ),
                 "caption",
             )
@@ -608,6 +611,10 @@ class Panel(QWidget, SchedulePanel):
         if not reuse:
             self.email = QLineEdit()
             self.region = QLineEdit("GB")
+            self.app_code = QLineEdit()
+            self.app_code.setEchoMode(QLineEdit.EchoMode.Password)
+            self.app_code.setMaxLength(256)
+            self.app_code.returnPressed.connect(self.begin)
             self.email.returnPressed.connect(self.begin)
             self.region.returnPressed.connect(self.begin)
         self.email.setPlaceholderText(tr("MyDyson 登录邮箱", "MyDyson email address"))
@@ -626,6 +633,17 @@ class Panel(QWidget, SchedulePanel):
                 "caption",
             )
         )
+        if not dyson_cloud.app_code_configured():
+            self.app_code.setPlaceholderText(tr("应用授权码（与邮件验证码不同）", "App authorization code"))
+            box.addWidget(self.app_code)
+            help_text = label(tr(
+                "需另行获得应用授权。请勿在此处输入密码或邮件验证码。",
+                "Separate app authorization is required. Never enter a password or email verification code in this field.",
+            ), "caption")
+            help_text.setWordWrap(True)
+            box.addWidget(help_text)
+        else:
+            self.app_code.hide()
         box.addSpacing(5)
         box.addWidget(button(tr("发送邮箱验证码", "Send verification code"), self.begin, "primary"))
         self.email.setFocus()
@@ -643,8 +661,10 @@ class Panel(QWidget, SchedulePanel):
                 tr("请填写邮箱和两位地区代码。", "Enter your email and two-letter account region."), True
             )
             return
+        code = self.app_code.text().strip()
+        self.app_code.clear()
         self.run(
-            partial(dyson_cloud.begin, email, country),
+            partial(dyson_cloud.begin, email, country, **({"app_code": code} if code else {})),
             self.verify,
             tr("正在向 Dyson 请求验证码…", "Requesting a code from Dyson…"),
         )
@@ -1069,11 +1089,36 @@ class Panel(QWidget, SchedulePanel):
         QApplication.quit()
 
 
+def startup_test(app):
+    """Exercise the frozen Qt and WinRT modules without using accounts or hardware."""
+    from bleak.backends.winrt.client import BleakClientWinRT
+    from bleak.backends.winrt.scanner import BleakScannerWinRT
+    from winrt.windows.devices.bluetooth import BluetoothLEDevice
+    import certifi
+    import ssl
+    from wake import Schedule
+
+    if not all((BleakClientWinRT, BleakScannerWinRT, BluetoothLEDevice)):
+        return 2
+    ssl.create_default_context(cafile=certifi.where())
+    Schedule(mode="sunrise", place="London").wake_time(datetime.now().date())
+    window = Panel(startup_check=True)
+    window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+    window.show()
+    app.processEvents()
+    if window.grab().isNull() or window.windowIcon().isNull():
+        return 3
+    QTimer.singleShot(0, window.quit_panel)
+    return app.exec()
+
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     load_language()
     app.setStyle("Fusion")
     app.setQuitOnLastWindowClosed(False)
+    if "--self-test" in sys.argv:
+        sys.exit(startup_test(app))
     # A second shortcut click should reveal the existing panel, even in the overflow tray.
     server = QLocalServer()
     server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)

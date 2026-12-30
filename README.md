@@ -6,7 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="#try-it-without-a-lamp">Quick start</a> &nbsp;·&nbsp;
+  <a href="https://github.com/DylanZhangzzz/Dyson-Desk/releases/latest/download/Dyson-Desk-Setup-x64.exe"><strong>Download for Windows x64</strong></a> &nbsp;·&nbsp;
+  <a href="#install-on-windows">Installation</a> &nbsp;·&nbsp;
   <a href="#connect-your-light">Connect your light</a> &nbsp;·&nbsp;
   <a href="#use-a-local-agent">Agent skill</a> &nbsp;·&nbsp;
   <a href="LICENSE">MIT license</a>
@@ -23,11 +24,30 @@
 Dyson Desk is an independent community project. Dyson does not sponsor or endorse it. The interface supports English and Simplified Chinese.
 
 > [!IMPORTANT]
-> **First-time setup requires an application authorization code.** This source distribution does not include one. A MyDyson account alone is insufficient for pairing. You can run the tests and preview commands without an account, a code, or a lamp.
+> **First pairing requires a separate app authorization code.** The downloads do not include one. A MyDyson account and email verification code alone are insufficient. If you lack an authorized app code, you can launch the interface and preview commands, but you cannot pair a new lamp.
+
+## Install on Windows
+
+Both Windows 11 x64 downloads include Python, the desktop app, the command-line tool and the optional agent skill.
+
+| Download | How to run |
+| --- | --- |
+| [Setup EXE](https://github.com/DylanZhangzzz/Dyson-Desk/releases/latest/download/Dyson-Desk-Setup-x64.exe) | Install for your Windows account and open **Dyson Desk** from the Start menu. |
+| [Portable ZIP](https://github.com/DylanZhangzzz/Dyson-Desk/releases/latest/download/Dyson-Desk-Portable-x64.zip) | Extract the entire folder, then open **DysonDesk.exe**. Keep the `_internal` folder beside it. |
+
+The builds are unsigned. Windows may display an unknown publisher warning. Check the [release checksums](https://github.com/DylanZhangzzz/Dyson-Desk/releases/latest/download/SHA256SUMS.txt) with PowerShell's `Get-FileHash` before running the download.
+
+Right-click the tray icon and choose **Quit** before upgrading or uninstalling. To clear the local pairing and schedule, select **Remove access** before uninstalling. Uninstalling leaves local preferences, authorization and monitoring history in place.
 
 ## Try it without a lamp
 
-From the repository root, run these commands in PowerShell with Python 3.12 installed.
+After installation, run this in PowerShell. For the portable edition, run `.\dyson-desk-cli.exe --dry-run gaming` from the extracted folder.
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Dyson Desk\dyson-desk-cli.exe" --dry-run gaming
+```
+
+To run from source instead, use PowerShell and Python 3.12 in the repository root.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -44,8 +64,8 @@ The preview uses simulated readings and returns the proposed settings. It never 
 ## Connect your light
 
 1. Register your light in MyDyson. Enable Bluetooth on the PC and keep the light powered and nearby.
-2. If you have an application code you are authorized to use, make it available to the launch process through `DESK_LIGHT_API_AUTH_CODE`. Keep your password, email verification code and device key out of this variable. Without the application code, the app stops before sending a sign-in request.
-3. Run `.\.venv\Scripts\pythonw.exe panel.py`. Click the tray icon, enter your MyDyson email and two-letter account region, then select **Send verification code**.
+2. Open **Dyson Desk**. For a source checkout, run `.\.venv\Scripts\pythonw.exe panel.py`. Click the tray icon and enter your MyDyson email and two-letter account region.
+3. Enter an app authorization code you are authorized to use, then select **Send verification code**. This field is hidden if the launch process already has `DESK_LIGHT_API_AUTH_CODE` set. Never put your password, email verification code or device key in the app authorization field.
 4. Enter the emailed code and your account password in their respective fields. Choose **Verify and connect**, then select your light if prompted.
 
 Initial authorization uses an unofficial integration with Dyson's cloud service. Once authorized, the PC controls the lamp over Bluetooth LE. If the phone holds the connection, close MyDyson and select **Refresh** on the PC.
@@ -80,20 +100,23 @@ The optional [dyson-lamp skill](skills/dyson-lamp/SKILL.md) lets a trusted agent
 | “Time to play a game.” | Set the light to 250 lm and 3500 K. |
 | “Is the lamp on?” | Read the current state without changing it. |
 
-Run this once from the repository root. It creates a Windows directory junction to the skill. Keep the checkout and its virtual environment in place. If another skill already uses this name, the command stops.
+Run this once in PowerShell. For a portable or source checkout, open PowerShell in its root and replace the first line with `$root = $PWD.Path`. The junction points to that copy of the skill. Keep it in place. The command stops if another skill already uses the name.
 
 ```powershell
+$root = Join-Path $env:LOCALAPPDATA 'Programs\Dyson Desk'
 $skills = Join-Path $HOME '.agents\skills'
 New-Item -ItemType Directory -Force -Path $skills | Out-Null
 $dest = Join-Path $skills 'dyson-lamp'
 if (Test-Path -LiteralPath $dest) { throw 'Skill already exists' }
-New-Item -ItemType Junction -Path $dest -Target (Resolve-Path '.\skills\dyson-lamp').Path
-py -3.12 -I "$dest\scripts\control.py" --dry-run reading
+$target = Resolve-Path -LiteralPath (Join-Path $root 'skills\dyson-lamp') -ErrorAction Stop
+New-Item -ItemType Junction -Path $dest -Target $target.Path
 ```
 
 Cloud agents need separate permission to run local tasks on the connected PC. Skip the skill installation if you prefer manual control.
 
 ## CLI and tests
+
+In a packaged build, run `.\dyson-desk-cli.exe status` from the app folder. The installer uses `%LOCALAPPDATA%\Programs\Dyson Desk`. To run tests or [build a Windows package](packaging/README.md), use the source checkout.
 
 ```powershell
 # Run the test suite and simulate a brightness change.

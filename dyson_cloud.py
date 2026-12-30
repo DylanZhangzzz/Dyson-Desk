@@ -33,10 +33,15 @@ class LoginChallenge:
     _challenge_id: str = field(repr=False)
     _email: str = field(repr=False)
     _country: str = field(repr=False)
+    _app_code: str = field(repr=False)
     _used: bool = field(default=False, repr=False)
 
 
-def begin(email: str, country: str) -> LoginChallenge:
+def app_code_configured() -> bool:
+    return bool(_API_AUTH_CODE)
+
+
+def begin(email: str, country: str, *, app_code: str = "") -> LoginChallenge:
     """Start a Dyson email OTP login and return its in-memory challenge."""
     if not isinstance(email, str) or not email.strip():
         raise ValueError(tr("请输入有效的 Dyson 账户邮箱。", "Enter a valid Dyson account email."))
@@ -48,11 +53,12 @@ def begin(email: str, country: str) -> LoginChallenge:
             )
         )
 
-    if not _API_AUTH_CODE:
+    code = app_code.strip() or _API_AUTH_CODE
+    if not code or not code.isascii() or not code.isprintable() or any(c.isspace() for c in code):
         raise CloudError(
             tr(
-                "未配置应用授权 DESK_LIGHT_API_AUTH_CODE。请查看 README，勿填写密码或邮箱验证码。",
-                "Set DESK_LIGHT_API_AUTH_CODE before signing in. See the README for details. Never use your password or email code here.",
+                "需要应用授权码（DESK_LIGHT_API_AUTH_CODE）。请勿输入密码或邮件验证码。",
+                "Enter your app authorization code (DESK_LIGHT_API_AUTH_CODE). Never use your password or email verification code here.",
             )
         )
     normalized_country = country.strip().upper()
@@ -93,6 +99,7 @@ def begin(email: str, country: str) -> LoginChallenge:
             _challenge_id=str(remote_challenge.challenge_id),
             _email=normalized_email,
             _country=normalized_country,
+            _app_code=code,
         )
     except Exception:
         _close(client)
@@ -149,7 +156,7 @@ def finish(challenge: LoginChallenge, password: str, otp: str) -> list[tuple[str
                 url = f"{api_base}/v1/lec/{quote(serial, safe='')}/ltk"
                 response = client.session.get(
                     url,
-                    headers={"X-Dyson-ApiAuthCode": _API_AUTH_CODE},
+                    headers={"X-Dyson-ApiAuthCode": challenge._app_code},
                     timeout=_REQUEST_TIMEOUT,
                 )
                 response.raise_for_status()
@@ -198,6 +205,7 @@ def finish(challenge: LoginChallenge, password: str, otp: str) -> list[tuple[str
             )
         ) from None
     finally:
+        challenge._app_code = ""
         _close(client)
 
 
@@ -208,6 +216,7 @@ def cancel(challenge: LoginChallenge) -> None:
     if challenge._used:
         return
     challenge._used = True
+    challenge._app_code = ""
     _close(challenge._client)
 
 

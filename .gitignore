@@ -5,6 +5,12 @@
 !/docs/screenshots/control-panel.png
 !/docs/screenshots/daily-schedule.png
 !/LICENSE
+!/packaging/
+!/packaging/build_windows.py
+!/packaging/collect_notices.py
+!/packaging/desktop.spec
+!/packaging/installer.nsi
+!/packaging/README.md
 !/lamp_protocol/
 !/skills/
 !/skills/dyson-lamp/
