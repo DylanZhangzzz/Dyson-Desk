@@ -1,8 +1,26 @@
-# Dyson Desk
+<h1 align="center">Dyson Desk</h1>
 
-Control a **Dyson Solarcycle Morph desk light (CD06)** from the Windows 11 system tray, PowerShell, or a local AI agent. Dyson Desk starts in English and also supports Simplified Chinese.
+<p align="center">
+  Control your <strong>Dyson Solarcycle Morph (CD06)</strong> from the Windows 11 system tray.<br>
+  Adjust the light over Bluetooth LE, schedule a sunrise wake-up, or ask a local AI agent.
+</p>
 
-Dyson Desk is an independent community project. Dyson does not sponsor or endorse it.
+<p align="center">
+  <a href="#try-it-without-a-lamp">Quick start</a> &nbsp;·&nbsp;
+  <a href="#connect-your-light">Connect your light</a> &nbsp;·&nbsp;
+  <a href="#use-a-local-agent">Agent skill</a> &nbsp;·&nbsp;
+  <a href="LICENSE">MIT license</a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/control-panel.png"><img src="docs/screenshots/control-panel.png" width="45%" alt="Dyson Desk control panel showing brightness at 420 lm, color temperature at 3600 K, presets and sensor switches"></a>
+  &nbsp;&nbsp;
+  <a href="docs/screenshots/daily-schedule.png"><img src="docs/screenshots/daily-schedule.png" width="45%" alt="Daily schedule showing a sunrise wake-up in London and a scheduled shutoff at 23:00"></a>
+</p>
+
+<p align="center"><sub>Control panel and daily schedule with demo settings. Select either image for a full-size view.</sub></p>
+
+Dyson Desk is an independent community project. Dyson does not sponsor or endorse it. The interface supports English and Simplified Chinese.
 
 > [!IMPORTANT]
 > **First-time setup requires an application authorization code.** This source distribution does not include one. A MyDyson account alone is insufficient for pairing. You can run the tests and preview commands without an account, a code, or a lamp.
@@ -93,6 +111,10 @@ The CLI shares the tray app's connection when available and connects directly ot
 Windows Credential Manager stores the device authorization for the current user. Local settings hold the schedule and location. Monitoring records timestamps and lamp activity under `%LOCALAPPDATA%\DeskLightTray\monitor`. Reports keep the language in use when the event occurred. Disabling monitoring leaves those files in place.
 
 Before sharing an issue, screenshot or log, remove personal details, device identifiers, locations, verification codes, credentials and raw network responses. The tests use fictional accounts and simulated devices.
+
+## License
+
+Dyson Desk is available under the [MIT License](LICENSE). You can use, modify and redistribute the project's original code, including in commercial software, as long as you keep the copyright and permission notices with copies or substantial portions of the code.
 
 ## Credits
 

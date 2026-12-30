@@ -1,5 +1,10 @@
 # Only reviewed source files belong in this repository.
 *
+!/docs/
+!/docs/screenshots/
+!/docs/screenshots/control-panel.png
+!/docs/screenshots/daily-schedule.png
+!/LICENSE
 !/lamp_protocol/
 !/skills/
 !/skills/dyson-lamp/
