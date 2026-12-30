@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 APP = DIST / "DysonDesk"
 BUILD = ROOT / "build"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 QT_TEXTS = {
     "LGPL-3.0-only.txt": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768",
     "GPL-3.0-only.txt": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",

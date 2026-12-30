@@ -85,9 +85,11 @@ class LanguageTest(unittest.TestCase):
 
     def test_keep_sign_in_fields_and_challenge(self):
         p = self.view
+        self.assertEqual(set(p.body.findChildren(QLineEdit)), {p.email, p.region})
         p.email.setText("test@example.invalid")
         p.region.setText("US")
         p.switch_language("zh")
+        self.assertEqual(set(p.body.findChildren(QLineEdit)), {p.email, p.region})
         self.assertEqual(p.region.text(), "US")
         p.email.returnPressed.emit()
         self.wait_idle()

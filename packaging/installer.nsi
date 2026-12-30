@@ -22,7 +22,7 @@ VIAddVersionKey "LegalCopyright" "Copyright (c) 2026 DylanZhangzzz"
 !define MUI_ICON "..\build\desk.ico"
 !define MUI_UNICON "..\build\desk.ico"
 !define MUI_WELCOMEPAGE_TITLE "Install Dyson Desk"
-!define MUI_WELCOMEPAGE_TEXT "Unofficial desktop controls for the Dyson Solarcycle Morph CD06.$\r$\n$\r$\nSetup installs the application for your Windows account. Python is included.$\r$\n$\r$\nFirst pairing requires a separate app authorization code and your MyDyson account. Neither is included. Close any running copy before installing."
+!define MUI_WELCOMEPAGE_TEXT "Unofficial desktop controls for the Dyson Solarcycle Morph CD06.$\r$\n$\r$\nSetup installs the application for your Windows account. Python is included.$\r$\n$\r$\nSet up your light in MyDyson first, then sign in with the same account on Windows. Close any running copy before installing."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\DysonDesk.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open Dyson Desk"
 !insertmacro MUI_PAGE_WELCOME

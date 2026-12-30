@@ -611,10 +611,6 @@ class Panel(QWidget, SchedulePanel):
         if not reuse:
             self.email = QLineEdit()
             self.region = QLineEdit("GB")
-            self.app_code = QLineEdit()
-            self.app_code.setEchoMode(QLineEdit.EchoMode.Password)
-            self.app_code.setMaxLength(256)
-            self.app_code.returnPressed.connect(self.begin)
             self.email.returnPressed.connect(self.begin)
             self.region.returnPressed.connect(self.begin)
         self.email.setPlaceholderText(tr("MyDyson 登录邮箱", "MyDyson email address"))
@@ -633,17 +629,6 @@ class Panel(QWidget, SchedulePanel):
                 "caption",
             )
         )
-        if not dyson_cloud.app_code_configured():
-            self.app_code.setPlaceholderText(tr("应用授权码（与邮件验证码不同）", "App authorization code"))
-            box.addWidget(self.app_code)
-            help_text = label(tr(
-                "需另行获得应用授权。请勿在此处输入密码或邮件验证码。",
-                "Separate app authorization is required. Never enter a password or email verification code in this field.",
-            ), "caption")
-            help_text.setWordWrap(True)
-            box.addWidget(help_text)
-        else:
-            self.app_code.hide()
         box.addSpacing(5)
         box.addWidget(button(tr("发送邮箱验证码", "Send verification code"), self.begin, "primary"))
         self.email.setFocus()
@@ -661,10 +646,8 @@ class Panel(QWidget, SchedulePanel):
                 tr("请填写邮箱和两位地区代码。", "Enter your email and two-letter account region."), True
             )
             return
-        code = self.app_code.text().strip()
-        self.app_code.clear()
         self.run(
-            partial(dyson_cloud.begin, email, country, **({"app_code": code} if code else {})),
+            partial(dyson_cloud.begin, email, country),
             self.verify,
             tr("正在向 Dyson 请求验证码…", "Requesting a code from Dyson…"),
         )

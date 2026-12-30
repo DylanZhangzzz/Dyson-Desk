@@ -23,8 +23,8 @@
 
 Dyson Desk is an independent community project. Dyson does not sponsor or endorse it. The interface supports English and Simplified Chinese.
 
-> [!IMPORTANT]
-> **First pairing requires a separate app authorization code.** The downloads do not include one. A MyDyson account and email verification code alone are insufficient. If you lack an authorized app code, you can launch the interface and preview commands, but you cannot pair a new lamp.
+> [!NOTE]
+> Pair the light with MyDyson on your phone first. For initial setup, sign in with that same account on Windows. After setup, Dyson Desk controls the lamp locally over Bluetooth LE.
 
 ## Install on Windows
 
@@ -65,10 +65,10 @@ The preview uses simulated readings and returns the proposed settings. It never 
 
 1. Register your light in MyDyson. Enable Bluetooth on the PC and keep the light powered and nearby.
 2. Open **Dyson Desk**. For a source checkout, run `.\.venv\Scripts\pythonw.exe panel.py`. Click the tray icon and enter your MyDyson email and two-letter account region.
-3. Enter an app authorization code you are authorized to use, then select **Send verification code**. This field is hidden if the launch process already has `DESK_LIGHT_API_AUTH_CODE` set. Never put your password, email verification code or device key in the app authorization field.
-4. Enter the emailed code and your account password in their respective fields. Choose **Verify and connect**, then select your light if prompted.
+3. Select **Send verification code**. Enter the latest code from Dyson in the first field and your MyDyson password in the second.
+4. Choose **Verify and connect**, then select your light if prompted. Windows Credential Manager stores the lamp authorization for your Windows account. Dyson Desk does not save your password or email code.
 
-Initial authorization uses an unofficial integration with Dyson's cloud service. Once authorized, the PC controls the lamp over Bluetooth LE. If the phone holds the connection, close MyDyson and select **Refresh** on the PC.
+Initial setup relies on an unofficial integration with Dyson's cloud service. If sign-in succeeds but Dyson denies Bluetooth access, confirm that the lamp appears in MyDyson under the same account. The desktop app cannot complete pairing if Dyson declines the request. If the phone holds the Bluetooth connection, close MyDyson and select **Refresh** on the PC.
 
 ## Change the interface language
 

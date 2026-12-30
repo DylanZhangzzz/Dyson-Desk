@@ -3,6 +3,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import UUID
 
+import httpx
+
 import dyson_cloud
 from dyson_cloud import CloudError
 
@@ -72,26 +74,64 @@ def make_device(serial, *, category="light", connection="lecOnly", kind="552"):
 
 class CloudTests(unittest.TestCase):
     def setUp(self):
-        self.enterContext(patch.object(dyson_cloud, "_API_AUTH_CODE", "mock-app-code"))
+        self.enterContext(patch.object(dyson_cloud, "_API_AUTH_CODE", ""))
 
-    def test_no_app_code_never_starts_login(self):
-        with patch.object(dyson_cloud, "_API_AUTH_CODE", ""), patch.object(dyson_cloud, "DysonClient") as constructor:
-            with self.assertRaisesRegex(CloudError, "DESK_LIGHT_API_AUTH_CODE"):
-                dyson_cloud.begin("test@example.invalid", "GB")
-            constructor.assert_not_called()
+    def test_real_client_carries_account_session_to_lamp_without_app_code(self):
+        requests = []
 
-    def test_interactive_app_code_is_scoped_to_one_login(self):
+        def respond(request):
+            requests.append(request)
+            if request.method == "POST":
+                return httpx.Response(200, json={
+                    "account": "12345678-1234-5678-1234-567812345678",
+                    "token": "example-token",
+                    "tokenType": "Bearer",
+                })
+            return httpx.Response(200, json={"ltk": "01" * 16})
+
+        client = dyson_cloud.DysonClient(email="test@example.invalid", country="GB")
+        client.session.close()
+        client.session = httpx.Client(transport=httpx.MockTransport(respond))
+        self.addCleanup(client.close)
+        client._provisioned = True
+        challenge = dyson_cloud.LoginChallenge(client, "example", "test@example.invalid", "GB")
+        with patch.object(client, "get_devices", return_value=[make_device("DEMO")]):
+            lamps = dyson_cloud.finish(challenge, "example", "000000")
+        self.assertEqual(len(lamps), 1)
+        self.assertEqual([r.method for r in requests], ["POST", "GET"])
+        self.assertEqual(requests[1].url.path, "/v1/lec/DEMO/ltk")
+        self.assertEqual(requests[1].headers["Authorization"], "Bearer example-token")
+        for request in requests:
+            self.assertNotIn("X-Dyson-ApiAuthCode", request.headers)
+        self.assertTrue(client.session.is_closed)
+
+    def test_legacy_configuration_is_optional_and_only_sent_to_lamp_endpoint(self):
         fake = FakeClient()
         fake.devices = [make_device("DEMO")]
-        with patch.object(dyson_cloud, "_API_AUTH_CODE", ""), patch.object(
+        with patch.object(dyson_cloud, "_API_AUTH_CODE", "demo-only"), patch.object(
             dyson_cloud, "DysonClient", return_value=fake
         ):
-            challenge = dyson_cloud.begin("test@example.invalid", "US", app_code="demo-only")
+            challenge = dyson_cloud.begin("test@example.invalid", "US")
             self.assertNotIn("demo-only", repr(challenge))
+            self.assertNotIn("demo-only", str(fake.kwargs))
             dyson_cloud.finish(challenge, "example", "000000")
-            self.assertEqual(fake.session.requests[0][1]["X-Dyson-ApiAuthCode"], "demo-only")
-            self.assertFalse(challenge._app_code)
-            self.assertFalse(dyson_cloud.app_code_configured())
+            self.assertEqual(fake.session.requests[0][1], {"X-Dyson-ApiAuthCode": "demo-only"})
+
+    def test_pairing_denied_does_not_blame_password_or_ask_for_app_code(self):
+        for status in (401, 403):
+            fake = FakeClient()
+            fake.devices = [make_device("DEMO")]
+            error = RuntimeError("private device details")
+            error.response = SimpleNamespace(status_code=status)
+            with patch.object(dyson_cloud, "DysonClient", return_value=fake):
+                challenge = dyson_cloud.begin("test@example.invalid", "GB")
+            with patch.object(fake.session, "get", side_effect=error) as request:
+                with self.assertRaisesRegex(CloudError, f"账号登录成功.*蓝牙权限.*{status}") as raised:
+                    dyson_cloud.finish(challenge, "example", "000000")
+                request.assert_called_once()
+            self.assertNotIn("private", str(raised.exception))
+            self.assertNotIn("密码", str(raised.exception))
+            self.assertTrue(fake.closed)
 
     def test_begin_normalizes_gb_and_uses_two_step_challenge(self):
         fake = FakeClient()
@@ -153,7 +193,7 @@ class CloudTests(unittest.TestCase):
             [
                 (
                     "https://appapi.cp.dyson.com/v1/lec/E5R-GB-0000001/ltk",
-                    {"X-Dyson-ApiAuthCode": "mock-app-code"},
+                    {},
                     dyson_cloud._REQUEST_TIMEOUT,
                 )
             ],

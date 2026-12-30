@@ -33,15 +33,10 @@ class LoginChallenge:
     _challenge_id: str = field(repr=False)
     _email: str = field(repr=False)
     _country: str = field(repr=False)
-    _app_code: str = field(repr=False)
     _used: bool = field(default=False, repr=False)
 
 
-def app_code_configured() -> bool:
-    return bool(_API_AUTH_CODE)
-
-
-def begin(email: str, country: str, *, app_code: str = "") -> LoginChallenge:
+def begin(email: str, country: str) -> LoginChallenge:
     """Start a Dyson email OTP login and return its in-memory challenge."""
     if not isinstance(email, str) or not email.strip():
         raise ValueError(tr("请输入有效的 Dyson 账户邮箱。", "Enter a valid Dyson account email."))
@@ -53,14 +48,6 @@ def begin(email: str, country: str, *, app_code: str = "") -> LoginChallenge:
             )
         )
 
-    code = app_code.strip() or _API_AUTH_CODE
-    if not code or not code.isascii() or not code.isprintable() or any(c.isspace() for c in code):
-        raise CloudError(
-            tr(
-                "需要应用授权码（DESK_LIGHT_API_AUTH_CODE）。请勿输入密码或邮件验证码。",
-                "Enter your app authorization code (DESK_LIGHT_API_AUTH_CODE). Never use your password or email verification code here.",
-            )
-        )
     normalized_country = country.strip().upper()
     if not re.fullmatch(r"[A-Z]{2}", normalized_country):
         raise ValueError(
@@ -99,7 +86,6 @@ def begin(email: str, country: str, *, app_code: str = "") -> LoginChallenge:
             _challenge_id=str(remote_challenge.challenge_id),
             _email=normalized_email,
             _country=normalized_country,
-            _app_code=code,
         )
     except Exception:
         _close(client)
@@ -154,11 +140,10 @@ def finish(challenge: LoginChallenge, password: str, otp: str) -> list[tuple[str
                 serial = device.serial_number
                 stage = "读取台灯蓝牙授权"
                 url = f"{api_base}/v1/lec/{quote(serial, safe='')}/ltk"
-                response = client.session.get(
-                    url,
-                    headers={"X-Dyson-ApiAuthCode": challenge._app_code},
-                    timeout=_REQUEST_TIMEOUT,
-                )
+                # complete_login sets the account bearer token on this session.
+                # Keep compatibility with explicitly configured v0.1.0 deployments.
+                headers = {"X-Dyson-ApiAuthCode": _API_AUTH_CODE} if _API_AUTH_CODE else {}
+                response = client.session.get(url, headers=headers, timeout=_REQUEST_TIMEOUT)
                 response.raise_for_status()
                 data = response.json()
                 if not isinstance(data, dict):
@@ -189,6 +174,13 @@ def finish(challenge: LoginChallenge, password: str, otp: str) -> list[tuple[str
             if stage == "账号验证"
             else "Check the MyDyson pairing and your network connection."
         )
+        if stage == "读取台灯蓝牙授权" and status in (401, 403):
+            raise CloudError(
+                tr(
+                    "账号登录成功，但 Dyson 未授予台灯蓝牙权限（HTTP {status}）。请确认已在 MyDyson 中绑定台灯。",
+                    "Signed in, but Dyson denied Bluetooth access (HTTP {status}). Check that your light is paired in MyDyson.",
+                ).format(status=status)
+            ) from None
         stage_en = {
             "账号验证": "account verification",
             "读取账号下的设备列表": "device lookup",
@@ -205,7 +197,6 @@ def finish(challenge: LoginChallenge, password: str, otp: str) -> list[tuple[str
             )
         ) from None
     finally:
-        challenge._app_code = ""
         _close(client)
 
 
@@ -216,7 +207,6 @@ def cancel(challenge: LoginChallenge) -> None:
     if challenge._used:
         return
     challenge._used = True
-    challenge._app_code = ""
     _close(challenge._client)
 
 
