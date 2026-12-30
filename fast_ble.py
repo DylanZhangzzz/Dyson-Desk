@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import lamp
 from lamp_protocol.const import CHAR_AUTH
+from ui_language import tr
 
 IDLE_SECONDS = 30
 POLL_SECONDS = 4
@@ -177,7 +178,9 @@ class Controller:
             value = await self._client.read_gatt_char(lamp.CHAR_PRODUCT_ON, use_cached=False)
             if value == bytes([target]):
                 return replace(state, power=bool(target))
-        raise lamp.LampError("开关状态未改变，请刷新确认。")
+        raise lamp.LampError(
+            tr("开关状态未改变，请刷新确认。", "The power state did not change. Refresh to confirm.")
+        )
 
     async def _request(self, light, changes, source="面板"):
         async with self._lock:
@@ -229,17 +232,10 @@ class Controller:
     async def output(self, light):
         # Refresh a ramping light's brightness without holding up power confirmation.
         async with self._lock:
-            if (
-                self._light != light
-                or not self._session
-                or not self._state
-                or not self._state.power
-            ):
+            if self._light != light or not self._session or not self._state or not self._state.power:
                 return None
             async with asyncio.timeout(1.5):
-                data = await self._client.read_gatt_char(
-                    lamp.CHAR_BRIGHTNESS_LUMENS, use_cached=False
-                )
+                data = await self._client.read_gatt_char(lamp.CHAR_BRIGHTNESS_LUMENS, use_cached=False)
             if len(data) == 2:
                 self._state = replace(self._state, lumens=int.from_bytes(data, "little"))
                 return self._state
@@ -256,8 +252,16 @@ class Controller:
         try:
             return await self._request(light, changes, source)
         except lamp.DysonAuthFailed:
-            raise lamp.LampError("蓝牙验证失败。请退出手机 MyDyson 后刷新。") from None
+            raise lamp.LampError(
+                tr(
+                    "蓝牙验证失败。请退出手机 MyDyson 后刷新。",
+                    "Bluetooth authentication failed. Quit MyDyson on your phone, then refresh.",
+                )
+            ) from None
         except (TimeoutError, lamp.BleakError, OSError):
             raise lamp.LampError(
-                "蓝牙连接中断。请退出手机 MyDyson 后点“刷新”确认灯光状态。"
+                tr(
+                    "蓝牙连接中断。请退出手机 MyDyson 后点“刷新”确认灯光状态。",
+                    "The Bluetooth connection was interrupted. Quit MyDyson on your phone, then click Refresh to confirm the lamp state.",
+                )
             ) from None

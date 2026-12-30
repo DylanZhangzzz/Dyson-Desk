@@ -7,16 +7,14 @@ from PySide6.QtCore import QTimer
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 
 from lamp_actions import DEMO, plan
+from ui_language import tr
 
 CHANNEL = "DeskLightTray-light-v1"
 LIMIT = 4096
 
 
 def encode(data):
-    return (
-        json.dumps(data, ensure_ascii=True, separators=(",", ":")).encode("ascii")
-        + b"\n"
-    )
+    return json.dumps(data, ensure_ascii=True, separators=(",", ":")).encode("ascii") + b"\n"
 
 
 class Server(QLocalServer):
@@ -26,7 +24,9 @@ class Server(QLocalServer):
         self.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
         self.newConnection.connect(self.accept_requests)
         if not self.listen(channel):
-            raise RuntimeError("无法启动本地台灯指令服务。")
+            raise RuntimeError(
+                tr("无法启动本地台灯指令服务。", "Could not start the local lamp command service.")
+            )
 
     def accept_requests(self):
         while self.hasPendingConnections():
@@ -52,9 +52,7 @@ class Server(QLocalServer):
 
         def read():
             nonlocal received
-            if received or not (
-                connection.canReadLine() or connection.bytesAvailable() >= LIMIT
-            ):
+            if received or not (connection.canReadLine() or connection.bytesAvailable() >= LIMIT):
                 return
             received = True
             timer.stop()
@@ -64,7 +62,7 @@ class Server(QLocalServer):
                 args = json.loads(bytes(connection.readLine()).decode("ascii"))
                 plan(args, DEMO)
             except (ValueError, RecursionError):
-                respond({"ok": False, "error": "台灯指令无效。"})
+                respond({"ok": False, "error": tr("台灯指令无效。", "The lamp command is invalid.")})
                 return
             self.handler(args, respond)
 
@@ -79,7 +77,12 @@ def send(args, channel=CHANNEL, wait_seconds=85):
     if not socket.waitForConnected(500):
         if socket.error() == QLocalSocket.LocalSocketError.ServerNotFoundError:
             return None
-        raise RuntimeError("无法连接本机托盘，请检查运行状态。")
+        raise RuntimeError(
+            tr(
+                "无法连接本机托盘，请检查运行状态。",
+                "Could not connect to the local tray. Check that it is running.",
+            )
+        )
     socket.setReadBufferSize(LIMIT)
     socket.write(encode(args))
     socket.flush()
@@ -89,5 +92,10 @@ def send(args, channel=CHANNEL, wait_seconds=85):
         if remain <= 0 or not socket.waitForReadyRead(remain):
             if socket.canReadLine():
                 break
-            raise RuntimeError("没有收到确认，请查询状态，勿重复调节。")
+            raise RuntimeError(
+                tr(
+                    "没有收到确认，请查询状态，勿重复调节。",
+                    "No confirmation was received. Check the state and do not repeat the adjustment.",
+                )
+            )
     return json.loads(bytes(socket.readLine()).decode("ascii"))

@@ -2,7 +2,7 @@
 
 from math import cos, pi, sin
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTime
+from PySide6.QtCore import QPointF, Qt, QTime
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 
 from panel_widgets import label, paint_switch, row
+from ui_language import tr
 
 STYLE = """
 QLabel#product {font: 500 15px "Segoe UI"; color:#434346;}
@@ -70,7 +71,7 @@ class PlanBanner(QWidget):
         box.setSpacing(0)
         box.addWidget(label("Dyson Desk", "product"))
         box.addStretch()
-        box.addWidget(label("每日计划", "planTitle"))
+        box.addWidget(label(tr("每日计划", "Daily schedule"), "planTitle"))
         box.addSpacing(5)
         self.preview = label("", "preview")
         box.addWidget(self.preview)
@@ -128,7 +129,7 @@ class PlanSwitch(QPushButton):
         self.setCheckable(True)
         self.setChecked(enabled)
         self.setObjectName("offSwitch")
-        self.setAccessibleName("定时关灯")
+        self.setAccessibleName(tr("定时关灯", "Scheduled shutoff"))
         self.setFixedSize(44, 26)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
 
@@ -148,10 +149,12 @@ class ModeBar(QWidget):
         box.setContentsMargins(4, 4, 4, 4)
         box.setSpacing(2)
         self.group = QButtonGroup(self)
-        for i, text in enumerate(("关闭", "固定时间", "日出唤醒")):
+        for i, text in enumerate(
+            (tr("关闭", "Off"), tr("固定时间", "Fixed time"), tr("日出唤醒", "At sunrise"))
+        ):
             item = QPushButton(text)
             item.setObjectName("mode_" + MODES[i])
-            item.setAccessibleName("定时开灯，" + text)
+            item.setAccessibleName(tr("定时开灯，{mode}", "Scheduled wake, {mode}").format(mode=text))
             item.setProperty("segment", True)
             item.setCursor(Qt.CursorShape.PointingHandCursor)
             item.setFixedHeight(36)
@@ -184,13 +187,18 @@ def stepper(title, editor):
     editor.setAlignment(Qt.AlignmentFlag.AlignCenter)
     editor.setFixedHeight(34)
     editor.setKeyboardTracking(False)
-    for sign, glyph, verb in ((-1, "−", "减少"), (1, "+", "增加")):
+    for sign, glyph, verb_zh, verb_en in ((-1, "−", "减少", "Decrease"), (1, "+", "增加", "Increase")):
+        verb = tr(verb_zh, verb_en)
         btn = QPushButton(glyph)
         btn.setObjectName("step")
         btn.setFixedSize(34, 34)
         btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn.setAccessibleName(f"{title}，{verb} 5 分钟")
-        btn.setToolTip(verb + " 5 分钟")
+        btn.setAccessibleName(
+            tr("{title}，{verb} 5 分钟", "{title}, {verb} 5 min").format(title=title, verb=verb)
+        )
+        btn.setToolTip(
+            tr("减少 5 分钟", "Decrease 5 min") if sign < 0 else tr("增加 5 分钟", "Increase 5 min")
+        )
         btn.setAutoRepeat(True)
         btn.setAutoRepeatInterval(100)
         if isinstance(editor, QSpinBox):
@@ -198,9 +206,7 @@ def stepper(title, editor):
 
             def enabled(_, b=btn, s=sign):
                 b.setEnabled(
-                    editor.value() < editor.maximum()
-                    if s > 0
-                    else editor.value() > editor.minimum()
+                    editor.value() < editor.maximum() if s > 0 else editor.value() > editor.minimum()
                 )
 
             editor.valueChanged.connect(enabled)

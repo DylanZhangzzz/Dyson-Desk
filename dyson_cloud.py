@@ -13,6 +13,8 @@ from uuid import UUID
 
 from libdyson_rest import DysonClient
 
+from ui_language import tr
+
 _REQUEST_TIMEOUT = 20
 _API_AUTH_CODE = os.environ.get("DESK_LIGHT_API_AUTH_CODE", "").strip()
 _GLOBAL_API = "https://appapi.cp.dyson.com"
@@ -37,21 +39,34 @@ class LoginChallenge:
 def begin(email: str, country: str) -> LoginChallenge:
     """Start a Dyson email OTP login and return its in-memory challenge."""
     if not isinstance(email, str) or not email.strip():
-        raise ValueError("请输入有效的 Dyson 账户邮箱。")
+        raise ValueError(tr("请输入有效的 Dyson 账户邮箱。", "Enter a valid Dyson account email."))
     if not isinstance(country, str):
-        raise ValueError("国家/地区代码需为两位字母（例如 GB）。")
+        raise ValueError(
+            tr(
+                "国家/地区代码需为两位字母（例如 GB）。",
+                "The country or region code must be two letters (for example, GB).",
+            )
+        )
 
     if not _API_AUTH_CODE:
-        raise CloudError("未配置应用授权 DESK_LIGHT_API_AUTH_CODE。请查看 README，勿填写密码或邮箱验证码。")
+        raise CloudError(
+            tr(
+                "未配置应用授权 DESK_LIGHT_API_AUTH_CODE。请查看 README，勿填写密码或邮箱验证码。",
+                "Set DESK_LIGHT_API_AUTH_CODE before signing in. See the README for details. Never use your password or email code here.",
+            )
+        )
     normalized_country = country.strip().upper()
     if not re.fullmatch(r"[A-Z]{2}", normalized_country):
-        raise ValueError("国家/地区代码需为两位字母（例如 GB）。")
+        raise ValueError(
+            tr(
+                "国家/地区代码需为两位字母（例如 GB）。",
+                "The country or region code must be two letters (for example, GB).",
+            )
+        )
 
     normalized_email = email.strip()
     culture = (
-        "zh-CN"
-        if normalized_country == "CN"
-        else ("en-GB" if normalized_country == "GB" else "en-US")
+        "zh-CN" if normalized_country == "CN" else ("en-GB" if normalized_country == "GB" else "en-US")
     )
     try:
         client = DysonClient(
@@ -61,7 +76,12 @@ def begin(email: str, country: str) -> LoginChallenge:
             timeout=_REQUEST_TIMEOUT,
         )
     except Exception:
-        raise CloudError("无法初始化 Dyson 云端登录，请检查依赖和地区设置。") from None
+        raise CloudError(
+            tr(
+                "无法初始化 Dyson 云端登录，请检查依赖和地区设置。",
+                "Could not initialize Dyson cloud login. Check the dependencies and region settings.",
+            )
+        ) from None
 
     try:
         with _quiet_client_logs():
@@ -76,17 +96,24 @@ def begin(email: str, country: str) -> LoginChallenge:
         )
     except Exception:
         _close(client)
-        raise CloudError("无法开始 Dyson 登录，请检查网络和国家/地区设置后重试。") from None
+        raise CloudError(
+            tr(
+                "无法开始 Dyson 登录，请检查网络和国家/地区设置后重试。",
+                "Could not start Dyson login. Check the network and country or region settings, then try again.",
+            )
+        ) from None
 
 
 def finish(challenge: LoginChallenge, password: str, otp: str) -> list[tuple[str, bytes, bytes]]:
     """Verify Dyson credentials and return each LEC lamp's serial, LTK, and account UUID bytes."""
     if not isinstance(challenge, LoginChallenge) or challenge._used:
-        raise CloudError("登录请求已失效，请重新开始登录。")
+        raise CloudError(
+            tr("登录请求已失效，请重新开始登录。", "The login request has expired. Start login again.")
+        )
     if not isinstance(password, str) or not password:
-        raise ValueError("请输入 Dyson 账户密码。")
+        raise ValueError(tr("请输入 Dyson 账户密码。", "Enter the Dyson account password."))
     if not isinstance(otp, str) or not otp.strip():
-        raise ValueError("请输入邮件中的验证码。")
+        raise ValueError(tr("请输入邮件中的验证码。", "Enter the verification code from the email."))
 
     challenge._used = True
     client = challenge._client
@@ -142,11 +169,34 @@ def finish(challenge: LoginChallenge, password: str, otp: str) -> list[tuple[str
     except Exception as error:
         cause = error.__cause__ or error
         status = getattr(getattr(cause, "response", None), "status_code", None)
-        suffix = f"（HTTP {status}）" if isinstance(status, int) else ""
         if status == 429:
-            raise CloudError("Dyson 暂时限制了请求，请稍后再试。") from None
-        hint = "请核对账号密码和最新验证码。" if stage == "账号验证" else "请检查手机绑定和网络。"
-        raise CloudError(f"Dyson {stage}失败{suffix}。{hint}") from None
+            raise CloudError(
+                tr(
+                    "Dyson 暂时限制了请求，请稍后再试。",
+                    "Dyson has temporarily limited requests. Try again later.",
+                )
+            ) from None
+        hint_zh = "请核对账号密码和最新验证码。" if stage == "账号验证" else "请检查手机绑定和网络。"
+        hint_en = (
+            "Check the account password and latest verification code."
+            if stage == "账号验证"
+            else "Check the MyDyson pairing and your network connection."
+        )
+        stage_en = {
+            "账号验证": "account verification",
+            "读取账号下的设备列表": "device lookup",
+            "读取台灯蓝牙授权": "Bluetooth authorization",
+        }[stage]
+        suffix = (
+            tr("（HTTP {status}）", " (HTTP {status})").format(status=status)
+            if isinstance(status, int)
+            else ""
+        )
+        raise CloudError(
+            tr("Dyson {stage}失败{suffix}。{hint}", "Dyson {stage} failed{suffix}. {hint}").format(
+                stage=tr(stage, stage_en), suffix=suffix, hint=tr(hint_zh, hint_en)
+            )
+        ) from None
     finally:
         _close(client)
 
@@ -154,7 +204,7 @@ def finish(challenge: LoginChallenge, password: str, otp: str) -> list[tuple[str
 def cancel(challenge: LoginChallenge) -> None:
     """Close an unused challenge and release its in-memory HTTP session."""
     if not isinstance(challenge, LoginChallenge):
-        raise CloudError("登录请求无效。")
+        raise CloudError(tr("登录请求无效。", "The login request is invalid."))
     if challenge._used:
         return
     challenge._used = True

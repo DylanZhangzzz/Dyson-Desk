@@ -37,4 +37,6 @@
 !/test_schedule_ui.py
 !/test_skill_link.py
 !/test_wake.py
+!/test_language.py
+!/ui_language.py
 !/wake.py

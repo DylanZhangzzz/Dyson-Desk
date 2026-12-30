@@ -11,6 +11,7 @@ from astral import Observer
 from astral.geocoder import database, lookup
 from astral.sun import sunrise
 
+from ui_language import tr
 
 _CLOCK_RE = re.compile(r"(?:[01]\d|2[0-3]):[0-5]\d\Z")
 _DUE_GRACE = timedelta(minutes=10)
@@ -31,7 +32,13 @@ def _local_timezone() -> tzinfo:
 
 def _parse_clock(value: str, field: str) -> time:
     if not isinstance(value, str) or not _CLOCK_RE.fullmatch(value):
-        raise ValueError(f"{field}请使用 24 小时制 HH:mm 格式，例如 07:00。")
+        field_name = tr(field, "Wake time" if field == "固定唤醒时间" else "Shutoff time")
+        raise ValueError(
+            tr(
+                "{field}请使用 24 小时制 HH:mm 格式，例如 07:00。",
+                "{field} must use 24-hour HH:mm format, for example 07:00.",
+            ).format(field=field_name)
+        )
     hour, minute = map(int, value.split(":"))
     return time(hour, minute)
 
@@ -39,7 +46,12 @@ def _parse_clock(value: str, field: str) -> time:
 def _observer(place: str) -> Observer:
     text = place.strip()
     if not text:
-        raise ValueError("日出唤醒请填写城市名称或纬度,经度。")
+        raise ValueError(
+            tr(
+                "日出唤醒请填写城市名称或纬度,经度。",
+                "Enter a city name or latitude,longitude for sunrise wake.",
+            )
+        )
 
     parts = text.split(",")
     if len(parts) == 2:
@@ -54,16 +66,31 @@ def _observer(place: str) -> Observer:
                 or not -90 <= latitude <= 90
                 or not -180 <= longitude <= 180
             ):
-                raise ValueError("坐标范围无效：纬度需在 -90 到 90，经度需在 -180 到 180。")
+                raise ValueError(
+                    tr(
+                        "坐标范围无效：纬度需在 -90 到 90，经度需在 -180 到 180。",
+                        "Invalid coordinates: latitude must be from -90 to 90 and longitude from -180 to 180.",
+                    )
+                )
             return Observer(latitude=latitude, longitude=longitude)
 
     try:
         location = lookup(text, database())
     except (KeyError, ValueError):
-        raise ValueError("找不到这个城市，请检查名称，或输入纬度,经度。") from None
+        raise ValueError(
+            tr(
+                "找不到这个城市，请检查名称，或输入纬度,经度。",
+                "City not found. Check the name or enter latitude,longitude.",
+            )
+        ) from None
     observer = getattr(location, "observer", None)
     if observer is None:
-        raise ValueError("请输入具体城市名称，或直接输入纬度,经度。")
+        raise ValueError(
+            tr(
+                "请输入具体城市名称，或直接输入纬度,经度。",
+                "Enter a specific city name or latitude,longitude.",
+            )
+        )
     return observer
 
 
@@ -77,9 +104,16 @@ class Schedule:
 
     def validate(self) -> None:
         if self.mode not in ("off", "sunrise", "fixed"):
-            raise ValueError("唤醒方式请选择日出、固定时间或关闭。")
+            raise ValueError(
+                tr(
+                    "唤醒方式请选择日出、固定时间或关闭。",
+                    "Choose sunrise, fixed time, or off for wake mode.",
+                )
+            )
         if not isinstance(self.offset, int) or isinstance(self.offset, bool):
-            raise ValueError("日出偏移分钟数必须是整数。")
+            raise ValueError(
+                tr("日出偏移分钟数必须是整数。", "Sunrise offset must be a whole number of minutes.")
+            )
         _parse_clock(self.clock, "固定唤醒时间")
         if self.off_time:
             _parse_clock(self.off_time, "自动关闭时间")
@@ -99,7 +133,12 @@ class Schedule:
         try:
             local_sunrise = sunrise(observer, date=day, tzinfo=_local_timezone())
         except ValueError:
-            raise ValueError("这个日期和地点没有日出，无法安排日出唤醒。") from None
+            raise ValueError(
+                tr(
+                    "这个日期和地点没有日出，无法安排日出唤醒。",
+                    "There is no sunrise on this date at this location, so sunrise wake cannot be scheduled.",
+                )
+            ) from None
         return (local_sunrise + timedelta(minutes=self.offset)).replace(tzinfo=None)
 
 
