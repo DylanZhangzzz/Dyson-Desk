@@ -254,7 +254,7 @@ class SchedulePanel:
             self.failed_attempts += 1
             if self.failed_attempts < 3:
                 return
-            self.tray.showMessage("Solarcycle Morph", "定时操作失败，请检查台灯供电和蓝牙连接。")
+            self.tray.showMessage("Dyson Desk", "定时操作失败，请检查台灯供电和蓝牙连接。")
         self.preferences.setValue(action, day)
         self.preferences.sync()
         self.failed_attempts = 0

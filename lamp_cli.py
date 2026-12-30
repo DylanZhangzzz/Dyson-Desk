@@ -17,7 +17,7 @@ from lamp_ipc import send
 async def direct(args):
     light = lamp.recall()
     if not light:
-        raise lamp.LampError("请先在 Desk Light 托盘面板登录并选择台灯。")
+        raise lamp.LampError("请先在 Dyson Desk 托盘面板登录并选择台灯。")
     radio = Controller()
     try:
         return await perform(radio, light, args)

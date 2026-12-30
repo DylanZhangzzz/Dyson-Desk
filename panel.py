@@ -1,4 +1,4 @@
-"""Solarcycle desktop controller. Run using .venv/Scripts/pythonw.exe."""
+"""Dyson Desk tray controller. Run using .venv/Scripts/pythonw.exe."""
 
 import asyncio
 import os
@@ -121,7 +121,7 @@ class Header(QWidget):
         box = QVBoxLayout(self)
         box.setSpacing(3)
         box.setContentsMargins(0, 17, 0, 12)
-        box.addWidget(label("Desk Light", "title"))
+        box.addWidget(label("Dyson Desk", "title"))
         box.addWidget(label("Solarcycle Morph  ·  CD06  /  非官方工具", "model"))
         self.detail = label("蓝牙控制", "caption")
         box.addWidget(self.detail)
@@ -143,7 +143,7 @@ class Panel(QWidget, SchedulePanel):
             | Qt.WindowType.WindowStaysOnTopHint
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.setWindowTitle("台灯控制  ·  Desk Light")
+        self.setWindowTitle("台灯控制  ·  Dyson Desk")
         self.setWindowIcon(tray_icon())
         self.setFixedWidth(416)
         self.last_hide = 0
@@ -184,7 +184,7 @@ class Panel(QWidget, SchedulePanel):
         self.clock_timer.timeout.connect(self.tick)
         self.clock_timer.start(25000)
         self.tray = QSystemTrayIcon(self.windowIcon(), self)
-        self.tray.setToolTip("Desk Light  ·  台灯控制")
+        self.tray.setToolTip("Dyson Desk  ·  台灯控制")
         self.menu = QMenu(self)
         self.menu.addAction("打开台灯面板", self.reveal)
         self.monitor_dir = Path(os.environ["LOCALAPPDATA"]) / "DeskLightTray" / "monitor"
@@ -289,7 +289,7 @@ class Panel(QWidget, SchedulePanel):
 
     def notify_off(self, report):
         self.tray.showMessage(
-            "Solarcycle · 检测到关灯", report.splitlines()[0] + "\n右键托盘图标查看最近关灯报告。"
+            "Dyson Desk · 检测到关灯", report.splitlines()[0] + "\n右键托盘图标查看最近关灯报告。"
         )
 
     def show_report(self):
@@ -651,7 +651,7 @@ class Panel(QWidget, SchedulePanel):
 
     def skill_command(self, args, respond):
         if not self.current:
-            respond({"ok": False, "error": "请先在 Desk Light 面板登录并选择台灯。"})
+            respond({"ok": False, "error": "请先在 Dyson Desk 面板登录并选择台灯。"})
             return
         if self.callback or self.quitting or QApplication.activeModalWidget():
             respond(
@@ -702,7 +702,7 @@ class Panel(QWidget, SchedulePanel):
             self.current.label + ("   ·   已开灯" if state.power else "   ·   已关灯")
         )
         self.tray.setToolTip(
-            "Solarcycle Morph  ·  上次读取  "
+            "Dyson Desk  ·  上次读取  "
             + (f"{state.lumens} lm   {state.kelvin} K" if state.power else "关灯")
         )
         self.power.setText("关灯" if state.power else "开灯")
@@ -768,7 +768,7 @@ class Panel(QWidget, SchedulePanel):
             self.pin.setEnabled(False)
             self.release.setEnabled(False)
             self.current = None
-            self.tray.setToolTip("Desk Light  ·  台灯控制")
+            self.tray.setToolTip("Dyson Desk  ·  台灯控制")
             self.login()
 
     def closeEvent(self, event):

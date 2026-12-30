@@ -1,38 +1,64 @@
-# Dyson
+# Dyson Desk
 
-Windows 11 桌面台灯控制工具，兼容 Dyson Solarcycle Morph CD06。提供中文系统托盘面板、蓝牙控制、命令行和可供本机 Agent 调用的 `dyson-lamp` 技能。
+Control a **Dyson Solarcycle Morph desk light (CD06)** from the Windows 11 system tray, PowerShell, or a local AI agent. The desktop interface is in **Simplified Chinese**. The optional agent skill understands English and Chinese.
 
-**独立社区项目，与 Dyson 无隶属、赞助或认证关系。** 产品名称仅用于说明兼容性。This is an unofficial Windows utility for the Dyson Solarcycle Morph desk light. It is not affiliated with or endorsed by Dyson.
+Dyson Desk is an independent community project. Dyson does not sponsor or endorse it.
 
-## 功能
+> [!IMPORTANT]
+> **First-time setup requires an application authorization code.** This source distribution does not include one. A MyDyson account alone is insufficient for pairing. You can run the tests and preview commands without an account, a code, or a lamp.
 
-- 在 Windows 通知区域调节电源、亮度及色温，读取台灯返回的实际状态。
-- 切换学习、放松、精细照明、人体感应、环境亮度和日光同步。可用功能取决于灯具固件。
-- 按固定时间或本地日出时间安排开灯，可单独设置关灯时间。计划由电脑执行，需要保持电脑唤醒、用户登录和托盘程序运行。
-- 用本地 Agent 执行「调暗一点」「我要读会儿书」「我要打游戏」等指令。阅读调用学习预设，游戏使用 250 流明和 3500 K 的自定义组合。
+## Try it without a lamp
 
-## 使用条件
-
-本仓库提供源码，未随附账号、设备授权、应用认证值或安装包。首次连接依赖非官方云端集成。**新安装需要有权使用的应用认证值**，通过启动进程的 `DESK_LIGHT_API_AUTH_CODE` 环境变量提供。此项与用户密码、邮件验证码和设备密钥不同。未配置时，程序会在发起登录之前停止。仅有 MyDyson 账号无法直接完成此版本的首次配对。没有该配置仍可运行模拟命令和测试。
-
-使用本人拥有或获授权的设备，先在 MyDyson 中绑定台灯。首次授权时在本机面板中输入邮箱、注册地区、邮件验证码和密码。登录流程使用 Dyson 服务，取得授权后通过本地蓝牙调灯。第三方接口可能变更。手机若占用连接，请先退出手机应用。
-
-## 在 Windows 上运行
-
-使用 Python 3.12，在仓库根目录打开 PowerShell。
+From the repository root, run these commands in PowerShell with Python 3.12 installed.
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe lamp_cli.py --dry-run gaming
-.\.venv\Scripts\pythonw.exe panel.py
 ```
 
-单击托盘图标可展开面板，右键可管理连接或退出。开启持续监控会占用蓝牙连接，手机可能暂时无法连接。
+The preview uses simulated readings and returns the proposed settings. It never contacts the light.
 
-## Agent 技能
+```json
+{"ok": true, "dry_run": true, "action": "gaming", "requested": {"lumens": 250, "kelvin": 3500}}
+```
 
-可选安装。只在受信任的本机 Agent 上启用。以下命令将技能目录链接到当前用户的技能目录，保留仓库和虚拟环境即可。已有同名技能时请先核对来源，命令不会替换它。
+## Connect your light
+
+1. Register your light in MyDyson. Enable Bluetooth on the PC and keep the light powered and nearby.
+2. If you have an application code you are authorized to use, make it available to the launch process through `DESK_LIGHT_API_AUTH_CODE`. Keep your password, email verification code and device key out of this variable. Without the application code, the app stops before sending a sign-in request.
+3. Run `.\.venv\Scripts\pythonw.exe panel.py`. Click the tray icon, enter your MyDyson email and two-letter account region, then select **发送邮箱验证码** (Send verification code).
+4. Enter the emailed code and your account password in their respective fields. Choose **验证并连接台灯** (Verify and connect), then select your light if prompted.
+
+Initial authorization uses an unofficial integration with Dyson's cloud service. Once authorized, the PC controls the lamp over Bluetooth LE. If the phone holds the connection, close MyDyson and select **刷新** (Refresh) on the PC.
+
+## Use the Chinese interface
+
+| Panel label | What it does |
+| --- | --- |
+| 电源 · 刷新 | Switch the lamp on or off, or read its current settings. |
+| 亮度 · 色温 · 应用调节 | Move the brightness and color temperature sliders, then apply the changes. Manual changes may exit automatic mode. |
+| 学习 · 放松 · 精细 | Select the lamp's Study, Relax or Precision preset. |
+| 自动亮度 · 人体感应 · 日光同步 | Adjust brightness for ambient light, react to motion, or follow the daylight cycle. Availability depends on firmware. |
+| 每日计划 · 保存计划 | Set a fixed or sunrise-relative start time, add an optional switch-off time, and save the schedule. |
+| 移除本机授权 | Clear the local authorization and schedule. The phone remains paired. |
+
+The PC calculates sunrise locally. For schedules to run, keep the computer awake, stay signed in and leave the tray app running.
+
+Right-click the tray icon to manage the connection. **持续监控异常关灯** tracks unexpected shutoffs and can keep the lamp busy. Choose **立即断开蓝牙** to release the connection for your phone.
+
+## Use a local agent
+
+The optional [dyson-lamp skill](skills/dyson-lamp/SKILL.md) lets a trusted agent run commands on this PC. Reading and gaming requests can turn the lamp on even when you do not explicitly mention the light.
+
+| English | 中文 | Action |
+| --- | --- | --- |
+| “Dim the lamp a little.” | 把灯调暗一点 | Lower brightness by 100 lm, down to 100 lm. |
+| “I'm going to read now.” | 我要读会儿书 | Activate the built-in Study preset. |
+| “Time to play a game.” | 我要打游戏了 | Set the light to 250 lm and 3500 K. |
+| “Is the lamp on?” | 灯开着吗？ | Read the current state without changing it. |
+
+Run this once from the repository root. It creates a Windows directory junction to the skill. Keep the checkout and its virtual environment in place. If another skill already uses this name, the command stops.
 
 ```powershell
 $skills = Join-Path $HOME '.agents\skills'
@@ -43,24 +69,27 @@ New-Item -ItemType Junction -Path $dest -Target (Resolve-Path '.\skills\dyson-la
 py -3.12 -I "$dest\scripts\control.py" --dry-run reading
 ```
 
-技能在表达当前读书或游戏意图时可自动调灯，包括开灯。仅希望手动操作时可跳过技能安装。需要运行本机命令的权限。云端 Agent 需另外连接到这台 Windows 电脑。
+Cloud agents need separate permission to run local tasks on the connected PC. Skip the skill installation if you prefer manual control.
 
-## 命令行与测试
+## CLI and tests
 
 ```powershell
+# Run the test suite and simulate a brightness change.
 .\.venv\Scripts\python.exe -m unittest discover -q
 .\.venv\Scripts\python.exe lamp_cli.py --dry-run dimmer
+
+# Read the paired lamp over Bluetooth.
 .\.venv\Scripts\python.exe lamp_cli.py status
 ```
 
-模拟指令不连接设备。`status` 读取真灯，需已完成授权。调节命令示例见 [技能说明](skills/dyson-lamp/SKILL.md)。超时后先查看状态，避免重复调节。手动调整可能退出自动模式。
+The CLI shares the tray app's connection when available and connects directly otherwise. Check `state` for actual readings. If a command times out, check `status` before trying another adjustment.
 
-## 隐私与反馈
+## Privacy
 
-- 设备授权保存在当前 Windows 用户的凭据管理器中。计划和位置由本机 QSettings 保存。移除本机授权不会解除手机绑定。
-- 开启监控后，事件和报告位于 `%LOCALAPPDATA%\DeskLightTray\monitor`，可反映作息。关闭监控不会自动清除历史。
-- 请勿在代码、提交、Issue、截图或日志中附上真实邮箱、密码、验证码、序列号、坐标、令牌、密钥或完整网络响应。测试采用虚构账号与模拟设备。
+Windows Credential Manager stores the device authorization for the current user. Local settings hold the schedule and location. Monitoring records timestamps and lamp activity under `%LOCALAPPDATA%\DeskLightTray\monitor`. Disabling monitoring leaves those files in place.
 
-## 第三方项目
+Before sharing an issue, screenshot or log, remove personal details, device identifiers, locations, verification codes, credentials and raw network responses. The tests use fictional accounts and simulated devices.
 
-蓝牙模块源自 [ha-dyson-lamps](https://github.com/alax/ha-dyson-lamps/tree/5d54159019890c4165e92fc372e57ce8a1ac73c6)，保留其 [MIT 许可](lamp_protocol/LICENSE)。台灯功能参考 [CD06 协议记录](https://github.com/rummeyer/homebridge-dyson-solarcycle-morph/blob/main/docs/PROTOCOL.md)。登录依赖 [libdyson-rest](https://pypi.org/project/libdyson-rest/)，界面使用 [Qt for Python](https://doc.qt.io/qtforpython-6/)。各依赖遵循各自许可。
+## Credits
+
+The Bluetooth module comes from [ha-dyson-lamps](https://github.com/alax/ha-dyson-lamps/tree/5d54159019890c4165e92fc372e57ce8a1ac73c6) and retains its [MIT license](lamp_protocol/LICENSE). The [CD06 protocol notes](https://github.com/rummeyer/homebridge-dyson-solarcycle-morph/blob/main/docs/PROTOCOL.md) informed the lighting controls. The app uses [libdyson-rest](https://pypi.org/project/libdyson-rest/) for sign-in and [Qt for Python](https://doc.qt.io/qtforpython-6/) for the interface. Each dependency retains its own license.

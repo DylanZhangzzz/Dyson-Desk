@@ -68,7 +68,7 @@ class PlanBanner(QWidget):
         box = QVBoxLayout(self)
         box.setContentsMargins(0, 16, 0, 15)
         box.setSpacing(0)
-        box.addWidget(label("Desk Light", "product"))
+        box.addWidget(label("Dyson Desk", "product"))
         box.addStretch()
         box.addWidget(label("每日计划", "planTitle"))
         box.addSpacing(5)
